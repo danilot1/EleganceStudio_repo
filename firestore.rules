@@ -53,10 +53,24 @@ service cloud.firestore {
     // não conseguem validar sobreposição de horário. O documento guarda apenas
     // identificador, horários e status, nunca dados pessoais.
     match /agenda/{dayId} {
+      // O id precisa casar com o conteúdo: sem isso, alguém poderia gravar o dia de uma
+      // profissional no documento de outra e bagunçar o cadeado da reserva.
+      function dayShapeOk() {
+        return request.resource.data.professionalId is string
+          && request.resource.data.professionalId.size() <= 60
+          && request.resource.data.dateISO is string
+          && request.resource.data.dateISO.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && dayId == request.resource.data.professionalId + '__' + request.resource.data.dateISO
+          && request.resource.data.blocks is list
+          && request.resource.data.blocks.size() <= 200;
+      }
+
       allow read: if true;
-      allow create, update: if request.resource.data.professionalId is string
-        && request.resource.data.dateISO is string
-        && request.resource.data.blocks is list;
+      allow create: if dayShapeOk();
+      // O dia só pode crescer. Sem isso, qualquer pessoa apagava os blocos de um dia
+      // ocupado e, em seguida, reservava por cima do horário de outra cliente.
+      allow update: if dayShapeOk()
+        && request.resource.data.blocks.size() >= resource.data.blocks.size();
       allow delete: if isAdmin();
     }
 
@@ -82,7 +96,12 @@ service cloud.firestore {
         && request.resource.data.message.subject.size() <= 200
         && request.resource.data.message.text is string
         && request.resource.data.message.text.size() <= 4000
-        && request.resource.data.delivery.state == 'PENDING';
+        && request.resource.data.delivery.state == 'PENDING'
+        // Todo aviso nasce de um atendimento: o pedido precisa dizer qual é, senão a
+        // coleção vira um remetente livre de e-mail em nome do estúdio.
+        && request.resource.data.appointmentId is string
+        && request.resource.data.appointmentId.size() > 0
+        && request.resource.data.kind in ['confirmacao', 'confirmado', 'lembrete'];
     }
   }
 }

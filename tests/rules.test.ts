@@ -201,6 +201,18 @@ describe('avisos por e-mail', () => {
     )
   })
 
+  it('recusa pedido sem atendimento de origem', async () => {
+    await assertFails(
+      setDoc(doc(asGuest(), 'mail', 'aviso-5'), { ...MAIL, appointmentId: null }),
+    )
+  })
+
+  it('recusa tipo de aviso desconhecido', async () => {
+    await assertFails(
+      setDoc(doc(asGuest(), 'mail', 'aviso-6'), { ...MAIL, kind: 'promocao' }),
+    )
+  })
+
   it('recusa pedido que já nasce fora do estado pendente', async () => {
     await assertFails(
       setDoc(doc(asClient(), 'mail', 'aviso-4'), { ...MAIL, delivery: { state: 'SUCCESS' } }),
@@ -242,6 +254,35 @@ describe('catálogo e agenda', () => {
       setDoc(doc(database, 'agenda', 'camila__2099-11-11'), {
         ...DAY,
         dateISO: '2099-11-11',
+      }),
+    )
+  })
+
+  it('recusa apagar os blocos de um dia já ocupado', async () => {
+    await assertFails(
+      setDoc(doc(asGuest(), 'agenda', 'camila__2099-11-10'), {
+        professionalId: 'camila',
+        dateISO: '2099-11-10',
+        blocks: [],
+      }),
+    )
+  })
+
+  it('aceita acrescentar um bloco ao dia que já tem outro', async () => {
+    await assertSucceeds(
+      setDoc(doc(asGuest(), 'agenda', 'camila__2099-11-10'), {
+        professionalId: 'camila',
+        dateISO: '2099-11-10',
+        blocks: [...DAY.blocks, { appointmentId: 'apt-2', startMin: 720, durationMin: 30, status: 'aguardando' }],
+      }),
+    )
+  })
+
+  it('recusa documento de dia cujo id não casa com o conteúdo', async () => {
+    await assertFails(
+      setDoc(doc(asClient(), 'agenda', 'camila__2099-11-11'), {
+        ...DAY,
+        dateISO: '2099-11-12',
       }),
     )
   })

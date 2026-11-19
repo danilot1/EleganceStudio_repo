@@ -157,14 +157,21 @@ Marque cada item olhando o comportamento real, não só o console do Firebase:
       a página não devolve 404 — confirma a reescrita de SPA.
 - [ ] **Regras**: `npm run test:rules` continua passando depois de qualquer alteração em
       `firestore.rules` (roda no emulador, sem tocar no projeto real).
+- [ ] **Cabeçalhos**: `curl -I https://<projeto>.web.app/` mostra `X-Content-Type-Options`,
+      `X-Frame-Options: DENY`, `Referrer-Policy` e `Permissions-Policy` — se não aparecerem, o
+      `firebase.json` novo ainda não foi publicado.
 
 ## 7. Limites conhecidos desta publicação
 
-- **As regras de `agenda` são permissivas** para qualquer pessoa autenticada criar/atualizar o
-  documento do dia. É o preço de fazer a transação no cliente sem Cloud Functions: as regras não
-  conseguem validar sobreposição de horário. O documento guarda apenas identificador, horário e
-  status — nenhum dado pessoal. Um cliente malicioso poderia corromper a agenda; corrigir exige
-  mover a reserva para uma Cloud Function ou para um servidor (plano Blaze).
+- **As regras de `agenda` seguem permissivas para escrita**, mas desde 19/11/2026 o dia só pode
+  crescer: um update que apague blocos é recusado, e o id do documento tem de ser
+  `profissional__data`. Continua sendo o preço de fazer a transação no cliente sem Cloud
+  Functions, porque as regras não conseguem validar sobreposição de horário. O documento guarda
+  apenas identificador, horário e status — nenhum dado pessoal. Fechar de vez exige mover a
+  reserva para uma Cloud Function ou para um servidor (plano Blaze).
+- **`mail` exige atendimento de origem**: desde 19/11/2026 o pedido precisa de `appointmentId` e
+  de um tipo conhecido (`confirmacao`, `confirmado`, `lembrete`). Ainda assim, quem agenda como
+  convidada escolhe o e-mail de destino; o remédio completo é App Check (reCAPTCHA) no projeto.
 - **E-mail registrado, envio não**: os pedidos de aviso ficam parados em `mail/` até a extensão de
   e-mail ser instalada (seção abaixo). WhatsApp continua fora de escopo (a recuperação de senha
   por e-mail do Firebase Auth funciona).

@@ -22,7 +22,7 @@ npm test             # 78 testes de aplicação
 ## Firebase e dados
 
 ```bash
-npm run test:rules       # 23 testes de regra no emulador (precisa de Java)
+npm run test:rules       # 28 testes de regra no emulador (precisa de Java)
 npm run seed:demo        # demonstração no emulador (apaga e recria)
 npm run seed:backfill    # reconstrói agenda/ a partir dos agendamentos
 npm run deploy:rules     # publica regras + índices (precisa de firebase login)
